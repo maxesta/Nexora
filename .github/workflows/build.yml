@@ -1,0 +1,78 @@
+name: build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # нужно только для публикации релиза по тегу v*
+
+jobs:
+  windows:
+    name: Windows (rxampp.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust (stable)
+        run: rustup update stable && rustup default stable
+
+      - name: Кэш cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-cargo-${{ hashFiles('Cargo.lock') }}
+
+      # Тесты на Windows запускаются впервые: если что-то упадёт, сборка всё равно будет, а ошибка видна в журнале.
+      - name: Тесты
+        run: cargo test --release
+        continue-on-error: true
+
+      - name: Сборка
+        run: cargo build --release
+
+      - name: Упаковка
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist/rxampp | Out-Null
+          Copy-Item target/release/rxampp.exe dist/rxampp/
+          Copy-Item README.md dist/rxampp/
+          Compress-Archive -Path dist/rxampp -DestinationPath rxampp-windows-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rxampp-windows-x64
+          path: rxampp-windows-x64.zip
+
+      - name: Релиз (по тегу v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: rxampp-windows-x64.zip
+
+  linux:
+    name: Linux (тесты и линтер)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust (stable)
+        run: rustup update stable && rustup default stable && rustup component add clippy
+
+      - name: Кэш cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: linux-cargo-${{ hashFiles('Cargo.lock') }}
+
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test

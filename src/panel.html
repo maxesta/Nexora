@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rxampp — панель управления</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --fg:#1b2130; --mut:#667085; --line:#e3e6ec;
+          --ok:#12a150; --bad:#d92d20; --warn:#b54708; --acc:#c2410c; --acc-fg:#fff; --log:#0f1420; --log-fg:#c9d1e0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12151c; --card:#1b1f29; --fg:#e8eaf0; --mut:#98a2b3; --line:#2a3040; --log:#0b0e14; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:28px 18px 60px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
+  h1 { margin:0; font-size:26px; } h1 span { color:var(--acc); }
+  .sub { color:var(--mut); font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:14px; }
+  .row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .row + .row { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+  .name { flex:1 1 220px; } .name b { font-size:16px; } .name div { color:var(--mut); font-size:13px; }
+  .dot { width:11px; height:11px; border-radius:50%; background:var(--mut); display:inline-block; margin-right:8px; }
+  .running .dot { background:var(--ok); box-shadow:0 0 0 4px color-mix(in srgb, var(--ok) 22%, transparent); }
+  .starting .dot, .stopping .dot { background:var(--warn); }
+  .state { min-width:120px; font-weight:600; }
+  button, a.btn { font:inherit; font-weight:600; border-radius:8px; padding:7px 14px; cursor:pointer; text-decoration:none;
+                  border:1px solid var(--line); background:transparent; color:var(--fg); display:inline-block; }
+  button.primary { background:var(--acc); color:var(--acc-fg); border-color:var(--acc); }
+  button:disabled, a.btn.off { opacity:.45; cursor:default; pointer-events:none; }
+  .banner { border-color:var(--warn); } .banner b { color:var(--warn); }
+  .bar { height:8px; background:var(--line); border-radius:99px; overflow:hidden; margin-top:8px; }
+  .bar i { display:block; height:100%; width:0; background:var(--acc); transition:width .3s; }
+  .err { color:var(--bad); white-space:pre-wrap; }
+  code { background:var(--line); padding:1px 6px; border-radius:5px; font-size:.9em; word-break:break-all; }
+  .tabs { display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+  .tabs button { padding:4px 11px; font-size:13px; } .tabs button.on { background:var(--fg); color:var(--bg); border-color:var(--fg); }
+  pre { margin:0; background:var(--log); color:var(--log-fg); padding:12px 14px; border-radius:8px; font:12.5px/1.5 ui-monospace,Consolas,monospace;
+        max-height:300px; overflow:auto; white-space:pre-wrap; word-break:break-word; }
+  #lost { display:none; background:var(--bad); color:#fff; padding:8px 14px; border-radius:8px; margin-bottom:14px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>r<span>xampp</span></h1><div class="sub">Веб-сервер + PHP + MariaDB + phpMyAdmin на Rust</div></div>
+    <div class="row" style="margin:0"><button class="primary" id="startAll">Запустить всё</button><button id="stopAll">Остановить всё</button><button id="quit" title="Остановить всё и закрыть программу">Выход</button></div>
+  </header>
+
+  <div id="lost">Нет связи с rxampp — программа закрыта?</div>
+  <div id="banner" class="card banner" hidden></div>
+
+  <div class="card">
+    <div class="row" id="webRow">
+      <div class="name"><b><span class="dot"></span>Веб-сервер + PHP</b><div id="webInfo"></div></div>
+      <div class="state" id="webState">—</div>
+      <button id="webBtn">—</button>
+      <a class="btn off" id="siteLink" target="_blank" rel="noopener">Открыть сайт</a>
+    </div>
+    <div class="row" id="dbRow">
+      <div class="name"><b><span class="dot"></span>MariaDB (MySQL)</b><div id="dbInfo"></div></div>
+      <div class="state" id="dbState">—</div>
+      <button id="dbBtn">—</button>
+      <a class="btn off" id="pmaLink" target="_blank" rel="noopener">phpMyAdmin</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sub">Папка сайтов (htdocs): <code id="pHtdocs"></code></div>
+    <div class="sub" style="margin-top:6px">Папка для импорта больших .sql: <code id="pImport"></code> (появятся в phpMyAdmin → Импорт → «Выбрать из каталога»)</div>
+    <div class="sub" style="margin-top:6px">Подключение к базе из PHP: хост <code>127.0.0.1</code>, порт <code id="pPort"></code>, пользователь <code>root</code>, пароль пустой</div>
+  </div>
+
+  <div class="card">
+    <div class="tabs" id="tabs"></div>
+    <pre id="log"></pre>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const TABS = [['app','Журнал rxampp'],['mysql','MariaDB'],['php','Ошибки PHP'],['access','Запросы']];
+let tab = 'app', last = null;
+
+const post = p => fetch('/api/' + p, { method: 'POST', headers: { 'X-RXAMPP': '1' } }).then(() => setTimeout(refresh, 250)).catch(() => {});
+
+TABS.forEach(([id, label]) => {
+  const b = document.createElement('button'); b.textContent = label; b.dataset.id = id;
+  b.onclick = () => { tab = id; renderLog(); };
+  $('#tabs').append(b);
+});
+
+function setRow(prefix, st, run, stop, start) {
+  const row = $('#' + prefix + 'Row'), state = $('#' + prefix + 'State'), btn = $('#' + prefix + 'Btn');
+  row.className = 'row ' + st;
+  const names = { running: 'Работает', stopped: 'Остановлен', starting: 'Запускается…', stopping: 'Останавливается…' };
+  state.textContent = names[st] || st;
+  btn.disabled = st === 'starting' || st === 'stopping';
+  btn.textContent = st === 'running' ? 'Остановить' : 'Запустить';
+  btn.className = st === 'running' ? '' : 'primary';
+  btn.onclick = () => post(st === 'running' ? stop : start);
+}
+
+function renderLog() {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.id === tab));
+  const lines = last ? (last.logs[tab] || []) : [];
+  const el = $('#log'), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+  el.textContent = lines.length ? lines.join('\n') : '(пусто)';
+  if (atEnd) el.scrollTop = el.scrollHeight;
+}
+
+function render(s) {
+  last = s;
+  setRow('web', s.web.state, 'stop/web', 'stop/web', 'start/web');
+  setRow('db', s.mysql.state, 'stop/mysql', 'stop/mysql', 'start/mysql');
+  $('#webInfo').textContent = s.web.state === 'running' ? s.web.url : 'PHP ' + (s.php.version || (s.php.installed ? '' : 'не установлен'));
+  $('#dbInfo').textContent = (s.mariadb.version ? 'MariaDB ' + s.mariadb.version + ' · ' : s.mariadb.installed ? '' : 'не установлена · ') + 'порт ' + s.mysql.port;
+  const up = s.web.state === 'running';
+  const site = $('#siteLink'), pma = $('#pmaLink');
+  site.href = up ? s.web.url : '#'; site.classList.toggle('off', !up);
+  pma.href = up ? s.web.url + 'phpmyadmin/' : '#'; pma.classList.toggle('off', !(up && s.phpmyadmin.installed));
+  $('#pHtdocs').textContent = s.paths.htdocs; $('#pImport').textContent = s.paths.import; $('#pPort').textContent = s.mysql.port;
+
+  const missing = [];
+  if (!s.php.installed) missing.push('PHP');
+  if (!s.mariadb.installed) missing.push('MariaDB');
+  if (!s.phpmyadmin.installed) missing.push('phpMyAdmin');
+  const b = $('#banner'), i = s.install;
+  if (i.active) {
+    b.hidden = false;
+    b.innerHTML = '<b>Установка компонентов…</b><div class="bar"><i></i></div><div class="sub" style="margin-top:6px"></div>';
+    b.querySelector('i').style.width = (i.pct == null ? 100 : i.pct) + '%';
+    b.querySelector('.sub').textContent = i.step;
+  } else if (missing.length || i.error) {
+    b.hidden = false; b.textContent = '';
+    const t = document.createElement('div');
+    if (missing.length) t.innerHTML = '<b>Не хватает компонентов:</b> ' + missing.join(', ') + '. На Windows они скачиваются автоматически.';
+    b.append(t);
+    if (i.error) { const e = document.createElement('div'); e.className = 'err'; e.textContent = i.error; b.append(e); }
+    const btn = document.createElement('button'); btn.className = 'primary'; btn.style.marginTop = '10px'; btn.textContent = 'Установить компоненты';
+    btn.onclick = () => post('install'); b.append(btn);
+  } else b.hidden = true;
+  renderLog();
+}
+
+async function refresh() {
+  try {
+    const r = await fetch('/api/status', { cache: 'no-store' });
+    render(await r.json()); $('#lost').style.display = 'none';
+  } catch (e) { $('#lost').style.display = 'block'; }
+}
+$('#startAll').onclick = () => post('start/all');
+$('#stopAll').onclick = () => post('stop/all');
+$('#quit').onclick = () => { if (confirm('Остановить сервер и базу данных и закрыть rxampp?')) post('quit'); };
+setInterval(refresh, 1500); refresh();
+</script>
+</body>
+</html>

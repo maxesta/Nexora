@@ -1,0 +1,21 @@
+# сборка
+/target
+
+# всё, что rxampp создаёт при запуске из папки проекта (`cargo run`)
+/rxampp.toml
+/php-user.ini
+/my-user.cnf
+/htdocs/
+/data/
+/php/
+/mariadb/
+/phpmyadmin/
+/config/
+/logs/
+/tmp/
+/import/
+/export/
+/downloads/
+
+*.log
+*.part
