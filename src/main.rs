@@ -1,6 +1,9 @@
 //! rxampp — локальный сервер для PHP-разработки, написанный на Rust (аналог XAMPP):
 //! веб-сервер + PHP + MariaDB + phpMyAdmin и панель управления.
 
+// На Windows — программа без окна консоли (живёт в трее); из терминала вывод по-прежнему виден.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod app;
 mod cgi;
 mod config;
@@ -92,6 +95,19 @@ fn default_root() -> PathBuf {
 /// Сообщение об ошибке; на Windows ждём Enter, чтобы окно не закрылось мгновенно.
 fn fatal(msg: &str) -> i32 {
     eprintln!("\nОшибка: {msg}");
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+        let w = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+        unsafe {
+            MessageBoxW(
+                std::ptr::null_mut(),
+                w(msg).as_ptr(),
+                w("rxampp — ошибка").as_ptr(),
+                MB_OK | MB_ICONERROR,
+            )
+        };
+    }
     if cfg!(windows) && std::io::stdin().is_terminal() {
         eprint!("\nНажмите Enter, чтобы закрыть окно...");
         let _ = std::io::stderr().flush();
@@ -118,6 +134,11 @@ fn open_browser(url: &str) {
 }
 
 fn main() {
+    #[cfg(windows)]
+    unsafe {
+        // запуск из терминала: подключаемся к его консоли, чтобы видеть вывод и справку
+        windows_sys::Win32::System::Console::AttachConsole(windows_sys::Win32::System::Console::ATTACH_PARENT_PROCESS);
+    }
     std::process::exit(real_main());
 }
 
@@ -244,7 +265,7 @@ fn cmd_run(app: Arc<App>, rx: Receiver<()>, tx: Sender<()>, opts: &Opts) -> i32 
     println!("\n  rxampp {VERSION}");
     println!("  Папка:   {}", app.paths.root.display());
     println!("  Панель:  {panel_url}");
-    println!("  Ctrl+C — остановить всё и выйти\n");
+    println!("  Ctrl+C или «Выход» в панели — остановить всё\n");
     if cfg!(windows) && !app.paths.root.to_string_lossy().is_ascii() {
         let w = "в пути к папке есть не латинские символы — у MariaDB и PHP на Windows с такими путями бывают проблемы. \
                  Надёжнее перенести rxampp в папку вроде C:\\rxampp";

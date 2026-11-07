@@ -1,4 +1,4 @@
-//! Значок в трее (только Windows). Окно консоли прячется, программа остаётся в трее;
+//! Значок в трее (только Windows). Программа работает без окна консоли;
 //! выйти можно через меню значка. На других системах — просто ожидание сигнала выхода.
 
 use std::sync::mpsc::Receiver;
@@ -13,9 +13,8 @@ pub fn run(panel_url: &str, rx: &Receiver<()>) {
     use std::time::Duration;
     use tray_icon::menu::{Menu, MenuEvent, MenuItem};
     use tray_icon::{Icon, TrayIconBuilder, TrayIconEvent};
-    use windows_sys::Win32::System::Console::GetConsoleWindow;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        DispatchMessageW, MSG, PM_REMOVE, PeekMessageW, SW_HIDE, SW_SHOW, ShowWindow, TranslateMessage,
+        DispatchMessageW, MSG, PM_REMOVE, PeekMessageW, TranslateMessage,
     };
 
     // Значок 32×32: тёмный круг с яркой точкой, рисуется кодом, чтобы не нужен был файл.
@@ -35,13 +34,11 @@ pub fn run(panel_url: &str, rx: &Receiver<()>) {
     }
     let menu = Menu::new();
     let open = MenuItem::new("Открыть панель управления", true, None);
-    let console = MenuItem::new("Показать / скрыть консоль", true, None);
     let quit = MenuItem::new("Выход (остановить всё)", true, None);
     let built = Icon::from_rgba(rgba, 32, 32)
         .map_err(|e| e.to_string())
         .and_then(|icon| {
             menu.append(&open).map_err(|e| e.to_string())?;
-            menu.append(&console).map_err(|e| e.to_string())?;
             menu.append(&quit).map_err(|e| e.to_string())?;
             TrayIconBuilder::new()
                 .with_menu(Box::new(menu))
@@ -53,23 +50,11 @@ pub fn run(panel_url: &str, rx: &Receiver<()>) {
     let _tray = match built {
         Ok(t) => t,
         Err(e) => {
-            // без значка прятать консоль нельзя — иначе программу будет нечем закрыть
-            println!("  Значок в трее создать не удалось ({e}) — работаю как обычно, Ctrl+C завершает.");
+            eprintln!("Значок в трее создать не удалось ({e}); завершить можно кнопкой «Выход» в панели.");
             let _ = rx.recv();
             return;
         }
     };
-    let hwnd = unsafe { GetConsoleWindow() };
-    let mut visible = true;
-    let mut set_console = |show: bool, visible: &mut bool| {
-        if !hwnd.is_null() {
-            unsafe { ShowWindow(hwnd, if show { SW_SHOW } else { SW_HIDE }) };
-            *visible = show;
-        }
-    };
-    println!("  Окно можно закрыть кнопкой «Закрыть»: rxampp свернётся в трей (значок рядом с часами).");
-    set_console(false, &mut visible);
-
     loop {
         // сообщения окон нужны, чтобы значок и меню жили
         unsafe {
@@ -82,11 +67,7 @@ pub fn run(panel_url: &str, rx: &Receiver<()>) {
         while let Ok(ev) = MenuEvent::receiver().try_recv() {
             if ev.id == *open.id() {
                 crate::open_browser(panel_url);
-            } else if ev.id == *console.id() {
-                let show = !visible;
-                set_console(show, &mut visible);
             } else if ev.id == *quit.id() {
-                set_console(true, &mut visible);
                 return;
             }
         }
@@ -96,7 +77,6 @@ pub fn run(panel_url: &str, rx: &Receiver<()>) {
             }
         }
         if rx.recv_timeout(Duration::from_millis(60)).is_ok() {
-            set_console(true, &mut visible);
             return;
         }
     }
