@@ -33,7 +33,7 @@ pub fn mysql_socket(paths: &Paths) -> PathBuf {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     paths.root.hash(&mut h);
-    std::env::temp_dir().join(format!("rxampp-{:x}.sock", h.finish()))
+    std::env::temp_dir().join(format!("nexora-{:x}.sock", h.finish()))
 }
 pub fn cacert_path(paths: &Paths) -> PathBuf {
     paths.php.join("extras").join("ssl").join("cacert.pem")
@@ -87,8 +87,8 @@ pub fn php_ini_for(paths: &Paths, cfg: &Config, windows: bool) -> String {
         fwd(&mysql_socket(paths))
     };
     let mut s = format!(
-        "; Создано rxampp и перезаписывается при каждом запуске.\n\
-         ; Свои настройки пишите в файл php-user.ini рядом с rxampp.toml — он добавляется в конец.\n\
+        "; Создано nexora и перезаписывается при каждом запуске.\n\
+         ; Свои настройки пишите в файл php-user.ini рядом с nexora.toml — он добавляется в конец.\n\
          [PHP]\n\
          engine = On\n\
          short_open_tag = Off\n\
@@ -163,8 +163,8 @@ pub fn my_ini(paths: &Paths, cfg: &Config) -> String {
 
 pub fn my_ini_for(paths: &Paths, cfg: &Config, windows: bool) -> String {
     let m = &cfg.mariadb;
-    let mut s = String::from("# Создано rxampp и перезаписывается при каждом запуске.\n");
-    s.push_str("# Свои настройки: файл my-user.cnf рядом с rxampp.toml (подключается через !include).\n\n");
+    let mut s = String::from("# Создано nexora и перезаписывается при каждом запуске.\n");
+    s.push_str("# Свои настройки: файл my-user.cnf рядом с nexora.toml (подключается через !include).\n\n");
     s.push_str(&format!("[client]\nport={}\ndefault-character-set=utf8mb4\n", m.port));
     if !windows {
         s.push_str(&format!("socket={}\n", fwd(&mysql_socket(paths))));
@@ -236,7 +236,7 @@ pub fn pma_config(paths: &Paths, cfg: &Config, secret: &str, pmadb: bool) -> Str
     };
     let mut s = format!(
         "<?php\n\
-         /* Создано rxampp и перезаписывается при каждом запуске. */\n\
+         /* Создано nexora и перезаписывается при каждом запуске. */\n\
          $cfg['blowfish_secret'] = '{secret}';\n\
          $i = 0;\n\
          $i++;\n\
@@ -334,7 +334,7 @@ mod tests {
 
     #[test]
     fn windows_php_ini_loads_only_existing_extensions() {
-        let dir = std::env::temp_dir().join(format!("rxampp-ini-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nexora-ini-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let cfg = Config::default();
         let p = Paths::new(&dir, &cfg);

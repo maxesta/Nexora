@@ -81,7 +81,7 @@ ssl-rustls = [
     "zeroize",
 ]
 
-# rxampp: warnings of the vendored upstream code are not interesting for the build output
+# nexora: warnings of the vendored upstream code are not interesting for the build output
 [lints.rust]
 unused_imports = "allow"
 dead_code = "allow"

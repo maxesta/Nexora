@@ -1,8 +1,8 @@
 # сборка
 /target
 
-# всё, что rxampp создаёт при запуске из папки проекта (`cargo run`)
-/rxampp.toml
+# всё, что nexora создаёт при запуске из папки проекта (`cargo run`)
+/nexora.toml
 /php-user.ini
 /my-user.cnf
 /htdocs/

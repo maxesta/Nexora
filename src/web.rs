@@ -191,7 +191,7 @@ fn error_page(status: u16, msg: &str) -> Reply {
     let body = format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>{status} {title}</title>\
          <style>body{{font:16px system-ui,sans-serif;margin:12vh auto;max-width:680px;padding:0 20px;color:#222}}\
-         h1{{font-size:28px}}</style></head><body><h1>{status} {title}</h1><p>{}</p><hr><small>rxampp</small></body></html>",
+         h1{{font-size:28px}}</style></head><body><h1>{status} {title}</h1><p>{}</p><hr><small>nexora</small></body></html>",
         util::html_escape(msg)
     );
     Reply::Bytes {
@@ -599,7 +599,7 @@ fn run_php(
         drain_body(req);
         return error_page(
             503,
-            "PHP не установлен. Откройте панель управления и нажмите «Установить компоненты» (или выполните: rxampp install).",
+            "PHP не установлен. Откройте панель управления и нажмите «Установить компоненты» (или выполните: nexora install).",
         );
     };
     let (spool, body_len) = match spool_body(ctx, req) {

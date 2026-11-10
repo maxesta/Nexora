@@ -4,7 +4,7 @@ import gzip, os, re, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
 
 ROOT = os.environ["RX_ROOT"]
-SP = os.environ.get("RX_TMP") or tempfile.mkdtemp(prefix="rxampp-test-")
+SP = os.environ.get("RX_TMP") or tempfile.mkdtemp(prefix="nexora-test-")
 BASE = f"http://127.0.0.1:{os.environ.get('RX_PORT', '18080')}/phpmyadmin/"
 DBPORT = os.environ.get("RX_DBPORT", "13306")
 DB = "shopui"

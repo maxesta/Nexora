@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Жизненный цикл rxampp: панель (API и защита), остановка/запуск служб, подхват осиротевшей MariaDB,
+"""Жизненный цикл nexora: панель (API и защита), остановка/запуск служб, подхват осиротевшей MariaDB,
 занятые порты, плавное завершение по сигналам."""
 import http.client, json, os, signal, socket, subprocess, sys, tempfile, time
 
 SP = os.environ.get("RX_TMP") or tempfile.gettempdir()
 ROOT = os.environ["RX_ROOT"]
-BIN = os.path.abspath(os.environ.get("RX_BIN", "target/release/rxampp"))
+BIN = os.path.abspath(os.environ.get("RX_BIN", "target/release/nexora"))
 WEB = int(os.environ.get("RX_PORT", "18080"))
 PANEL = int(os.environ.get("RX_PANEL_PORT", "18090"))
 DB = int(os.environ.get("RX_DBPORT", "13306"))
 ALT = WEB + 1  # запасной порт сайта в проверке «порт занят»
-TOML = f"{ROOT}/rxampp.toml"
-LOG = f"{ROOT}/logs/rxampp.log"
+TOML = f"{ROOT}/nexora.toml"
+LOG = f"{ROOT}/logs/nexora.log"
 MYLOG = f"{ROOT}/logs/mysql_error.log"
 passed, fails = 0, []
 
@@ -59,7 +59,7 @@ def panel(method, path, headers=None, host=None, port=PANEL):
 
 
 def api(what):
-    return panel("POST", "/api/" + what, {"X-RXAMPP": "1"})
+    return panel("POST", "/api/" + what, {"X-NEXORA": "1"})
 
 
 def status():
@@ -91,7 +91,7 @@ def db_procs():
 
 
 def rx_procs():
-    out = subprocess.run(["pgrep", "-f", "rxampp run --root"], capture_output=True, text=True).stdout.split()
+    out = subprocess.run(["pgrep", "-f", "nexora run --root"], capture_output=True, text=True).stdout.split()
     return [int(x) for x in out]
 
 
@@ -150,7 +150,7 @@ try:
     check("чужой Host (DNS rebinding) -> 403", panel("GET", "/api/status", host=f"evil.example:{PANEL}")[0] == 403)
     check("Host вида 127.0.0.1.evil.example -> 403", panel("GET", "/api/status", host=f"127.0.0.1.evil.example:{PANEL}")[0] == 403)
     check("Host localhost:порт допустим", panel("GET", "/api/status", host=f"localhost:{PANEL}")[0] == 200)
-    check("POST без заголовка X-RXAMPP -> 403", panel("POST", "/api/stop/all")[0] == 403)
+    check("POST без заголовка X-NEXORA -> 403", panel("POST", "/api/stop/all")[0] == 403)
     check("после этого всё продолжает работать", status()["web"]["state"] == "running" and port_open(WEB))
     check("неизвестное действие -> 404", api("fly/away")[0] == 404)
     s, b = panel("GET", "/")
@@ -191,7 +191,7 @@ try:
     check("всё запущено", wait(lambda: port_open(WEB) and port_open(DB), 60))
     check("статус после start/all", wait(lambda: status()["web"]["state"] == "running" and status()["mysql"]["state"] == "running", 10))
 
-    print("── падение rxampp (kill -9): MariaDB остаётся, новый запуск её подхватывает")
+    print("── падение nexora (kill -9): MariaDB остаётся, новый запуск её подхватывает")
     before = db_procs()
     p.kill()
     p.wait()
@@ -211,7 +211,7 @@ try:
 
     print("── плавное завершение по Ctrl+C (SIGINT)")
     rc = stop_rx(p, signal.SIGINT)
-    check("rxampp завершился с кодом 0", rc == 0, str(rc))
+    check("nexora завершился с кодом 0", rc == 0, str(rc))
     check("сайт, панель и MariaDB остановлены", not port_open(WEB) and not port_open(PANEL) and wait(lambda: not port_open(DB) and not db_procs(), 20))
     check("pid-файл MariaDB убран", not os.path.exists(f"{ROOT}/tmp/mysql.pid"))
 
@@ -259,7 +259,7 @@ try:
 
     print("── плавное завершение по SIGTERM")
     rc = stop_rx(p, signal.SIGTERM)
-    check("rxampp завершился с кодом 0", rc == 0, str(rc))
+    check("nexora завершился с кодом 0", rc == 0, str(rc))
     check("всё остановлено", wait(lambda: not port_open(WEB) and not port_open(DB) and not db_procs(), 20))
 finally:
     open(TOML, "w", encoding="utf-8").write(orig_toml)

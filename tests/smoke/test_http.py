@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Интеграционные проверки веб-сервера rxampp (только стандартная библиотека Python)."""
+"""Интеграционные проверки веб-сервера nexora (только стандартная библиотека Python)."""
 import hashlib, http.client, json, os, socket, subprocess, sys, threading, time
 
 ROOT = os.environ["RX_ROOT"]
@@ -54,12 +54,12 @@ echo json_encode([
  'input_len'=>strlen(file_get_contents('php://input')), 'remote'=>$_SERVER['REMOTE_ADDR'],
  'files'=>array_map(fn($f)=>['name'=>$f['name'],'size'=>$f['size'],'md5'=>$f['tmp_name']?md5_file($f['tmp_name']):null,'err'=>$f['error']], $_FILES),
  'auth'=>$_SERVER['HTTP_AUTHORIZATION'] ?? null, 'cwd'=>getcwd(), 'server_port'=>$_SERVER['SERVER_PORT'],
- 'server_name'=>$_SERVER['SERVER_NAME'], 'db_port_env'=>getenv('RXAMPP_DB_PORT'),
+ 'server_name'=>$_SERVER['SERVER_NAME'], 'db_port_env'=>getenv('NEXORA_DB_PORT'),
 ], JSON_UNESCAPED_UNICODE);
 """)
 w("db.php", r"""<?php
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-$port = (int) getenv('RXAMPP_DB_PORT');
+$port = (int) getenv('NEXORA_DB_PORT');
 $out = [];
 $c = new mysqli('127.0.0.1', 'root', '', '', $port);
 $out['tcp'] = $c->server_info;
@@ -145,7 +145,7 @@ check("HTTP_HOST / SERVER_PORT / SERVER_NAME", j["host"] == f"{HOST}:{PORT}" and
 check("DOCUMENT_ROOT / SCRIPT_FILENAME", j["doc_root"] == HT and j["script_filename"] == os.path.join(HT, "t.php"), (j["doc_root"], j["script_filename"]))
 check("cwd = папка скрипта", j["cwd"] == HT, j["cwd"])
 check("REMOTE_ADDR", j["remote"] == "127.0.0.1")
-check("переменная RXAMPP_DB_PORT", j["db_port_env"] == os.environ.get("RX_DBPORT", "13306"), j["db_port_env"])
+check("переменная NEXORA_DB_PORT", j["db_port_env"] == os.environ.get("RX_DBPORT", "13306"), j["db_port_env"])
 check("заголовок X-Custom из PHP", h.get("x-custom") == "yes")
 
 s, h, d, _ = req("POST", "/t.php", {"Content-Type": "application/x-www-form-urlencoded"}, "name=%D0%98%D0%B2%D0%B0%D0%BD&n=5")
@@ -172,7 +172,7 @@ check("фатальная ошибка PHP видна в браузере (displ
 print("── загрузка файлов и большие тела")
 blob = os.urandom(30 * 1024 * 1024)
 md5 = hashlib.md5(blob).hexdigest()
-bnd = "----rxamppBoundary"
+bnd = "----nexoraBoundary"
 mp = (f"--{bnd}\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\nпривет\r\n--{bnd}\r\n"
       f"Content-Disposition: form-data; name=\"file\"; filename=\"big.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode() + blob + f"\r\n--{bnd}--\r\n".encode()
 t0 = time.time()

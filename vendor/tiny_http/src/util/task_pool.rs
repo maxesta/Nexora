@@ -69,7 +69,7 @@ impl TaskPool {
     pub fn spawn(&self, code: Box<dyn FnMut() + Send>) {
         let mut queue = self.sharing.todo.lock().unwrap();
 
-        // RXAMPP PATCH (see ../RXAMPP-PATCH.md).
+        // NEXORA PATCH (see ../NEXORA-PATCH.md).
         // Upstream tested `waiting_tasks == 0`. A woken worker only decrements `waiting_tasks`
         // after it has re-acquired the lock, so several `spawn` calls in a row (a browser opening
         // 6 keep-alive connections at once) all saw "an idle thread exists", queued their task and

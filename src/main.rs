@@ -1,4 +1,4 @@
-//! rxampp — локальный сервер для PHP-разработки, написанный на Rust (аналог XAMPP):
+//! nexora — локальный сервер для PHP-разработки, написанный на Rust (аналог XAMPP):
 //! веб-сервер + PHP + MariaDB + phpMyAdmin и панель управления.
 
 // На Windows — программа без окна консоли (живёт в трее); из терминала вывод по-прежнему виден.
@@ -28,22 +28,22 @@ use std::time::Duration;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-const HELP: &str = "rxampp — локальный сервер для PHP: веб-сервер + PHP + MariaDB + phpMyAdmin
+const HELP: &str = "nexora — локальный сервер для PHP: веб-сервер + PHP + MariaDB + phpMyAdmin
 
 Использование:
-  rxampp [run]        запустить панель, MariaDB и сайт (по умолчанию)
-  rxampp install      только скачать и настроить компоненты
-  rxampp status       показать, какие компоненты найдены
+  nexora [run]        запустить панель, MariaDB и сайт (по умолчанию)
+  nexora install      только скачать и настроить компоненты
+  nexora status       показать, какие компоненты найдены
 
 Параметры:
   --root <папка>      где хранить htdocs, данные и компоненты
-                      (по умолчанию — папка с rxampp.exe)
+                      (по умолчанию — папка с nexora.exe)
   --no-browser        не открывать панель в браузере
   --no-autostart      открыть только панель, ничего не запускать
   -h, --help          эта справка
   -V, --version       версия
 
-Настройки: файл rxampp.toml в рабочей папке (создаётся при первом запуске).
+Настройки: файл nexora.toml в рабочей папке (создаётся при первом запуске).
 ";
 
 struct Opts {
@@ -76,9 +76,9 @@ fn parse_args() -> Result<Opts, String> {
     Ok(o)
 }
 
-/// Рабочая папка: RXAMPP_HOME, иначе папка с программой (но не `target/`), иначе текущая.
+/// Рабочая папка: NEXORA_HOME, иначе папка с программой (но не `target/`), иначе текущая.
 fn default_root() -> PathBuf {
-    if let Some(v) = std::env::var_os("RXAMPP_HOME") {
+    if let Some(v) = std::env::var_os("NEXORA_HOME") {
         return PathBuf::from(v);
     }
     if let Ok(exe) = std::env::current_exe() {
@@ -103,7 +103,7 @@ fn fatal(msg: &str) -> i32 {
             MessageBoxW(
                 std::ptr::null_mut(),
                 w(msg).as_ptr(),
-                w("rxampp — ошибка").as_ptr(),
+                w("nexora — ошибка").as_ptr(),
                 MB_OK | MB_ICONERROR,
             )
         };
@@ -156,7 +156,7 @@ fn real_main() -> i32 {
             return 0;
         }
         "version" => {
-            println!("rxampp {VERSION}");
+            println!("nexora {VERSION}");
             return 0;
         }
         _ => {}
@@ -213,7 +213,7 @@ fn cmd_install(app: &Arc<App>) -> i32 {
             for n in notes {
                 println!("! {n}");
             }
-            println!("Готово. Запуск: rxampp");
+            println!("Готово. Запуск: nexora");
             0
         }
         Err(e) => fatal(&e),
@@ -262,13 +262,13 @@ fn cmd_run(app: Arc<App>, rx: Receiver<()>, tx: Sender<()>, opts: &Opts) -> i32 
         Err(e) => return fatal(&e),
     };
     let panel_url = format!("http://localhost:{port}/");
-    println!("\n  rxampp {VERSION}");
+    println!("\n  nexora {VERSION}");
     println!("  Папка:   {}", app.paths.root.display());
     println!("  Панель:  {panel_url}");
     println!("  Ctrl+C или «Выход» в панели — остановить всё\n");
     if cfg!(windows) && !app.paths.root.to_string_lossy().is_ascii() {
         let w = "в пути к папке есть не латинские символы — у MariaDB и PHP на Windows с такими путями бывают проблемы. \
-                 Надёжнее перенести rxampp в папку вроде C:\\rxampp";
+                 Надёжнее перенести nexora в папку вроде C:\\nexora";
         println!("  ! {w}\n");
         app.log.log(&format!("предупреждение: {w}"));
     }

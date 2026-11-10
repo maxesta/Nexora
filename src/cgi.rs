@@ -11,7 +11,7 @@ pub struct CgiCtx {
     pub php_cgi: PathBuf,
     pub ini_file: PathBuf,
     pub stderr_log: PathBuf,
-    /// Дополнительные переменные окружения для PHP (например, RXAMPP_DB_PORT).
+    /// Дополнительные переменные окружения для PHP (например, NEXORA_DB_PORT).
     pub extra_env: Vec<(String, String)>,
 }
 
@@ -132,7 +132,7 @@ fn build_env(ctx: &CgiCtx, req: &CgiRequest) -> BTreeMap<String, String> {
         }
     };
     set("GATEWAY_INTERFACE", "CGI/1.1".into());
-    set("SERVER_SOFTWARE", format!("rxampp/{}", env!("CARGO_PKG_VERSION")));
+    set("SERVER_SOFTWARE", format!("nexora/{}", env!("CARGO_PKG_VERSION")));
     set("SERVER_NAME", req.server_name.to_string());
     set("SERVER_PORT", req.server_port.to_string());
     set("SERVER_PROTOCOL", "HTTP/1.1".into());

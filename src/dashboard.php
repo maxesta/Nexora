@@ -1,11 +1,11 @@
 <?php
-// Стартовая страница rxampp. Можно удалить или заменить своим index.php.
+// Стартовая страница nexora. Можно удалить или заменить своим index.php.
 if (isset($_GET['phpinfo'])) {
     phpinfo();
     exit;
 }
 
-$dbPort = (int) (getenv('RXAMPP_DB_PORT') ?: 3306);
+$dbPort = (int) (getenv('NEXORA_DB_PORT') ?: 3306);
 $dbOk = false;
 $dbInfo = '';
 if (function_exists('mysqli_connect')) {
@@ -39,7 +39,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rxampp — работает</title>
+<title>nexora — работает</title>
 <style>
   :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --fg:#1d2330; --mut:#667085; --ok:#12a150; --bad:#d92d20; --acc:#c2410c; --line:#e4e7ec; }
   @media (prefers-color-scheme: dark) { :root { --bg:#14171d; --card:#1c2029; --fg:#e8eaf0; --mut:#98a2b3; --line:#2a3040; } }

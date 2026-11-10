@@ -1,4 +1,4 @@
-//! Настройки (`rxampp.toml`) и расположение папок.
+//! Настройки (`nexora.toml`) и расположение папок.
 
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -130,7 +130,7 @@ impl Default for PmaCfg {
     }
 }
 
-pub const DEFAULT_TOML: &str = r#"# Настройки rxampp. Изменения применяются при следующем запуске.
+pub const DEFAULT_TOML: &str = r#"# Настройки nexora. Изменения применяются при следующем запуске.
 
 [web]
 bind = "127.0.0.1"        # "0.0.0.0" — открыть сайт для других компьютеров в сети (небезопасно!)
@@ -160,7 +160,7 @@ version = "10.11.14"      # версия MariaDB для скачивания (Wi
 url = ""
 port = 3306
 bind = "127.0.0.1"        # только этот компьютер
-root_password = ""        # пароль, под которым rxampp и phpMyAdmin входят в MariaDB (пусто, как в XAMPP).
+root_password = ""        # пароль, под которым nexora и phpMyAdmin входят в MariaDB (пусто, как в XAMPP).
                           # Сам пароль в базе НЕ меняется: сначала задайте его в MariaDB (см. README), потом впишите сюда
 max_allowed_packet = "256M"   # нужно для импорта больших дампов
 innodb_buffer_pool_size = "256M"
@@ -172,9 +172,9 @@ auth = "config"           # "config" — вход без пароля; "cookie" 
 "#;
 
 impl Config {
-    /// Читает `rxampp.toml`; если файла нет — создаёт его со значениями по умолчанию.
+    /// Читает `nexora.toml`; если файла нет — создаёт его со значениями по умолчанию.
     pub fn load(root: &Path) -> Result<Config, String> {
-        let file = root.join("rxampp.toml");
+        let file = root.join("nexora.toml");
         if !file.exists() {
             fs::write(&file, DEFAULT_TOML).map_err(|e| format!("не удалось создать {}: {e}", file.display()))?;
             return Ok(Config::default());

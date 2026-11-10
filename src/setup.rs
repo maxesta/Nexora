@@ -32,7 +32,7 @@ pub struct Bins {
     pub client: Option<PathBuf>,
 }
 
-/// Сначала ищем в папках rxampp, затем (не на Windows) среди установленных в системе.
+/// Сначала ищем в папках nexora, затем (не на Windows) среди установленных в системе.
 pub fn locate(paths: &Paths) -> Bins {
     let system = !cfg!(windows);
     let pick = |dir: &Path, names: &[&str]| find_bin(dir, names).or_else(|| if system { which(names) } else { None });
@@ -56,7 +56,7 @@ fn agent_for(url: &str) -> ureq::Agent {
     let host = url.split("://").nth(1).unwrap_or("");
     let local = host.starts_with("127.0.0.1") || host.starts_with("localhost") || host.starts_with("[::1]");
     ureq::AgentBuilder::new()
-        .user_agent(concat!("rxampp/", env!("CARGO_PKG_VERSION"), " (local dev stack)"))
+        .user_agent(concat!("nexora/", env!("CARGO_PKG_VERSION"), " (local dev stack)"))
         .timeout_connect(Duration::from_secs(20))
         .timeout_read(Duration::from_secs(60))
         .try_proxy_from_env(!local)
@@ -442,7 +442,7 @@ mod tests {
     use super::*;
 
     fn tmpdir(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("rxampp-test-{}-{name}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("nexora-test-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d

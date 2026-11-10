@@ -42,7 +42,7 @@ pub fn run(panel_url: &str, rx: &Receiver<()>) {
             menu.append(&quit).map_err(|e| e.to_string())?;
             TrayIconBuilder::new()
                 .with_menu(Box::new(menu))
-                .with_tooltip("rxampp — работает")
+                .with_tooltip("nexora — работает")
                 .with_icon(icon)
                 .build()
                 .map_err(|e| e.to_string())

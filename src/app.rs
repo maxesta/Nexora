@@ -41,7 +41,7 @@ impl App {
         paths
             .create_dirs()
             .map_err(|e| format!("не удалось создать папки в {}: {e}", root.display()))?;
-        let log = Arc::new(Logger::new(Some(&paths.logs.join("rxampp.log"))));
+        let log = Arc::new(Logger::new(Some(&paths.logs.join("nexora.log"))));
         Ok(Arc::new(App {
             cfg,
             paths,
@@ -108,7 +108,7 @@ impl App {
     fn start_mysql_inner(&self) -> Result<(), String> {
         let bins = self.bins();
         if bins.mysqld.is_none() {
-            return Err("MariaDB не установлена. Нажмите «Установить компоненты» (или: rxampp install).".into());
+            return Err("MariaDB не установлена. Нажмите «Установить компоненты» (или: nexora install).".into());
         }
         let port = self.cfg.mariadb.port;
         if util::port_open("127.0.0.1", port) {
@@ -119,7 +119,7 @@ impl App {
                 return Ok(());
             }
             return Err(format!(
-                "порт {port} занят другой программой (возможно, XAMPP или MySQL). Остановите её или измените [mariadb] port в rxampp.toml"
+                "порт {port} занят другой программой (возможно, XAMPP или MySQL). Остановите её или измените [mariadb] port в nexora.toml"
             ));
         }
         let child = mysql::start(&self.paths, &self.cfg, &bins, &self.log)?;
@@ -132,7 +132,7 @@ impl App {
         match mysql::run_sql(&bins, &self.cfg, "SELECT VERSION()") {
             Ok(v) => self.log.log(&format!("MariaDB: вход под root работает (версия {v})")),
             Err(e) => self.log.log(&format!(
-                "MariaDB: войти под root не удалось: {e}\n  Если вы задавали пароль root — впишите его в rxampp.toml ([mariadb] root_password)"
+                "MariaDB: войти под root не удалось: {e}\n  Если вы задавали пароль root — впишите его в nexora.toml ([mariadb] root_password)"
             )),
         }
         mysql::ensure_pma_storage(&self.paths, &self.cfg, &bins, &self.log);
@@ -205,7 +205,7 @@ impl App {
             }
         }
         Err(format!(
-            "не удалось занять порт сайта ({last}). Измените [web] port в rxampp.toml"
+            "не удалось занять порт сайта ({last}). Измените [web] port в nexora.toml"
         ))
     }
 
@@ -236,7 +236,7 @@ impl App {
             php_cgi: php,
             ini_file: genfiles::php_ini_path(p),
             stderr_log: p.logs.join("php_stderr.log"),
-            extra_env: vec![("RXAMPP_DB_PORT".into(), c.mariadb.port.to_string())],
+            extra_env: vec![("NEXORA_DB_PORT".into(), c.mariadb.port.to_string())],
         });
         if cgi.is_none() {
             self.log

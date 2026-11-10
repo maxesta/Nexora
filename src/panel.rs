@@ -33,7 +33,7 @@ pub fn start(app: Arc<App>) -> Result<u16, String> {
         }
     }
     Err(format!(
-        "не удалось занять порт панели ({last}). Измените [panel] port в rxampp.toml"
+        "не удалось занять порт панели ({last}). Измените [panel] port в nexora.toml"
     ))
 }
 
@@ -76,7 +76,7 @@ fn handle(app: &Arc<App>, port: u16, req: Request) {
         (Method::Get, "/api/status") => reply(req, 200, "application/json", app.status().to_string()),
         (Method::Post, p) if p.starts_with("/api/") => {
             // Заголовок, который чужая страница не сможет добавить без CORS-запроса (защита от CSRF).
-            if header_of(&req, "x-rxampp").as_deref() != Some("1") {
+            if header_of(&req, "x-nexora").as_deref() != Some("1") {
                 return reply(
                     req,
                     403,
