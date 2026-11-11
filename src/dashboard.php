@@ -61,7 +61,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 </head>
 <body>
 <main>
-  <h1>r<span>xampp</span> работает</h1>
+  <h1>nex<span>ora</span> работает</h1>
   <p class="sub">Локальный сервер на Rust: веб-сервер + PHP + MariaDB + phpMyAdmin.</p>
 
   <div class="grid">
